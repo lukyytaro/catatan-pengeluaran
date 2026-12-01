@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Catatan Pengeluaran</title>
+<style>
+  :root{
+    --bg:#F6F4EF; --card:#FFFFFF; --ink:#1B1F1C; --muted:#6E756E; --line:#E9E4D8;
+    --green:#0E7A4D; --green-deep:#0B5E39; --green-soft:#E3F2E9; --amber:#B45309; --amber-soft:#FDF0DC;
+    --red:#B42318; --red-soft:#FDECEA;
+    --makan:#EA580C; --bensin:#2563EB; --data:#7C3AED; --kopi:#92400E; --jajan:#DB2777; --lainnya:#6B7280;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px; line-height:1.45;}
+  .app{max-width:430px; margin:0 auto; padding:14px 14px 40px;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; padding:0; color:inherit;}
+  input{font-family:inherit;}
+
+  /* Top bar */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:6px 2px 12px;}
+  .topbar h1{font-size:21px; margin:0; letter-spacing:-.3px;}
+  .topbar p{margin:2px 0 0; color:var(--muted); font-size:12.5px;}
+  .icon-btn{width:42px; height:42px; border-radius:50%; background:var(--card); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:19px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+
+  /* Week nav */
+  .weeknav{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+  .weeknav .nav-btn{width:38px; height:38px; border-radius:50%; background:var(--card); border:1px solid var(--line);
+    font-size:17px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .weeknav .week-label{flex:1; text-align:center; font-weight:700; font-size:15px;}
+  .weeknav .week-label small{display:block; font-weight:600; color:var(--muted); font-size:11.5px; margin-top:1px;}
+  .pill-today{font-size:12px; font-weight:700; color:var(--green); background:var(--green-soft);
+    border-radius:999px; padding:6px 11px; white-space:nowrap;}
+
+  /* Hero */
+  .hero{background:linear-gradient(140deg,#0B5E39,#0E7A4D 55%,#12915D); color:#fff; border-radius:24px;
+    padding:20px 18px 18px; box-shadow:0 8px 22px rgba(11,94,57,.28); margin-bottom:12px;}
+  .hero .lbl{font-size:11.5px; letter-spacing:1.2px; font-weight:700; opacity:.85; text-transform:uppercase;}
+  .hero .big{font-size:38px; font-weight:800; letter-spacing:-1px; line-height:1.1; margin:4px 0 2px;
+    font-variant-numeric:tabular-nums;}
+  .hero .sub{font-size:13px; opacity:.92; margin:0 0 12px;}
+  .hero .bar{height:9px; border-radius:999px; background:rgba(255,255,255,.28); overflow:hidden;}
+  .hero .bar > div{height:100%; border-radius:999px; background:#fff; transition:width .35s ease;}
+  .hero .bar.warn > div{background:#FCD34D;}
+  .hero .bar.over > div{background:#FCA5A5;}
+  .hero .meta{display:flex; justify-content:space-between; font-size:12.5px; margin-top:8px; opacity:.95;}
+  .hero .pace{display:inline-block; margin-top:10px; font-size:12.5px; font-weight:700;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:5px 11px;}
+
+  /* Cards */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05); margin-bottom:12px;}
+  .card h2{font-size:16px; margin:0 0 4px; letter-spacing:-.2px;}
+  .card .hint{font-size:12.5px; color:var(--muted); margin:0 0 12px;}
+  .field-lbl{font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin:14px 0 8px;}
+  .field-lbl:first-child{margin-top:0;}
+
+  /* Chips */
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{padding:10px 13px; border-radius:999px; border:1.5px solid var(--line); background:#fff;
+    font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:6px; min-height:42px;}
+  .chip .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto;}
+  .chip.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .chip.active .dot{box-shadow:0 0 0 2px rgba(255,255,255,.55);}
+  .chip.cat-active{color:#fff; border-color:transparent;}
+  .amt-chip{padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+    font-size:13.5px; font-weight:700; min-height:42px; font-variant-numeric:tabular-nums;}
+  .amt-chip.active{background:var(--green); color:#fff; border-color:var(--green);}
+
+  /* Amount + date + note */
+  .amt-row{display:flex; gap:8px; align-items:center;}
+  .amt-input{flex:1; display:flex; align-items:center; border:1.5px solid var(--line); border-radius:14px;
+    background:#fff; padding:0 12px; min-height:48px;}
+  .amt-input span{font-weight:700; color:var(--muted); margin-right:6px;}
+  .amt-input input{border:none; outline:none; font-size:17px; font-weight:700; width:100%; background:transparent;
+    font-variant-numeric:tabular-nums;}
+  .seg{display:flex; background:#F0EDE6; border-radius:12px; padding:3px; gap:3px;}
+  .seg button{flex:1; padding:9px 10px; border-radius:9px; font-size:13.5px; font-weight:700; color:var(--muted);}
+  .seg button.active{background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .date-line{font-size:13px; color:var(--muted); margin-top:8px;}
+  .date-line b{color:var(--ink);}
+  .note-input{width:100%; border:1.5px solid var(--line); border-radius:14px; padding:12px; font-size:15px;
+    outline:none; background:#fff; margin-top:8px;}
+  .note-input:focus{border-color:var(--green);}
+  .btn-primary{width:100%; margin-top:14px; background:var(--green); color:#fff; font-size:16px; font-weight:800;
+    border-radius:16px; padding:15px; box-shadow:0 4px 14px rgba(14,122,77,.35);}
+  .btn-primary:active{transform:scale(.985);}
+  .btn-primary:disabled{opacity:.55; box-shadow:none;}
+  .btn-ghost{width:100%; margin-top:8px; font-size:14px; font-weight:700; color:var(--red); padding:10px;}
+  .edit-banner{display:none; background:var(--amber-soft); border:1px solid #F3D9A8; color:#7C4A03;
+    border-radius:12px; padding:9px 12px; font-size:13px; font-weight:700; margin-bottom:10px;}
+  .edit-banner.show{display:block;}
+
+  /* Category summary */
+  .sum-row{margin:10px 0;}
+  .sum-row .top{display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:5px;}
+  .sum-row .top b{font-variant-numeric:tabular-nums;}
+  .sum-row .top .over{color:var(--red);}
+  .sum-bar{height:7px; border-radius:999px; background:#F0EDE6; overflow:hidden;}
+  .sum-bar > div{height:100%; border-radius:999px; transition:width .3s ease;}
+  .sum-bar.over > div{background:var(--red);}
+
+  /* Filter */
+  .filter-row{display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; scrollbar-width:none;}
+  .filter-row::-webkit-scrollbar{display:none;}
+  .f-chip{flex:0 0 auto; padding:9px 13px; border-radius:999px; border:1.5px solid var(--line); background:var(--card);
+    font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px;}
+  .f-chip .dot{width:8px; height:8px; border-radius:50%;}
+  .f-chip.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  /* Expense list */
+  .list-title{display:flex; justify-content:space-between; align-items:baseline; margin:4px 2px 8px;}
+  .list-title h2{font-size:16px; margin:0;}
+  .list-title span{font-size:12.5px; color:var(--muted); font-weight:700;}
+  .exp{display:flex; align-items:center; gap:11px; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:12px; margin-bottom:8px;}
+  .exp .ic{width:42px; height:42px; border-radius:13px; display:flex; align-items:center; justify-content:center;
+    font-size:19px; flex:0 0 auto; color:#fff;}
+  .exp .mid{flex:1; min-width:0;}
+  .exp .mid .t{font-weight:700; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .exp .mid .d{font-size:12.5px; color:var(--muted); margin-top:1px;}
+  .exp .amt{font-weight:800; font-size:14.5px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .exp .acts{display:flex; gap:2px; flex:0 0 auto;}
+  .exp .acts button{width:34px; height:34px; border-radius:10px; font-size:16px; display:flex; align-items:center; justify-content:center;}
+  .exp .acts button:active{background:#F0EDE6;}
+  .empty{background:var(--card); border:1.5px dashed var(--line); border-radius:16px; padding:22px 16px;
+    text-align:center; color:var(--muted); font-size:14px;}
+
+  /* Modal / settings */
+  .overlay{position:fixed; inset:0; background:rgba(20,20,20,.45); display:none; z-index:50;
+    align-items:flex-end; justify-content:center;}
+  .overlay.show{display:flex;}
+  .sheet{background:#fff; width:100%; max-width:430px; border-radius:26px 26px 0 0; padding:18px 18px 28px;
+    max-height:88vh; overflow-y:auto; animation:up .22s ease;}
+  @keyframes up{from{transform:translateY(24px); opacity:.6;} to{transform:none; opacity:1;}}
+  .sheet h2{font-size:18px; margin:0 0 4px;}
+  .sheet .hint{font-size:13px; color:var(--muted); margin:0 0 14px;}
+  .set-row{margin-bottom:12px;}
+  .set-row label{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;}
+  .set-row input{width:100%; border:1.5px solid var(--line); border-radius:13px; padding:12px; font-size:16px;
+    font-weight:700; outline:none; font-variant-numeric:tabular-nums;}
+  .set-row input:focus{border-color:var(--green);}
+  .set-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .btn-danger{width:100%; margin-top:14px; background:var(--red-soft); color:var(--red); font-size:14px;
+    font-weight:800; border-radius:14px; padding:13px;}
+  .btn-close{width:100%; margin-top:8px; font-size:14px; font-weight:700; color:var(--muted); padding:11px;}
+
+  /* Toast */
+  .toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); background:var(--ink);
+    color:#fff; font-size:14px; font-weight:700; padding:11px 18px; border-radius:999px; opacity:0;
+    pointer-events:none; transition:all .25s ease; z-index:99; box-shadow:0 6px 20px rgba(0,0,0,.3); white-space:nowrap;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .foot{text-align:center; color:var(--muted); font-size:12px; margin-top:6px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <h1>Catatan Pengeluaran</h1>
+      <p>Budget mingguan &middot; hemat sampai akhir minggu</p>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="Pengaturan">&#9881;</button>
+  </div>
+
+  <div class="weeknav">
+    <button class="nav-btn" id="btnPrevWeek" aria-label="Minggu sebelumnya">&#8249;</button>
+    <div class="week-label"><span id="weekLabel">1&ndash;7 Des 2026</span><small id="weekSub">Minggu ini</small></div>
+    <button class="nav-btn" id="btnNextWeek" aria-label="Minggu berikutnya">&#8250;</button>
+    <button class="pill-today" id="btnThisWeek" style="display:none;">Minggu ini</button>
+  </div>
+
+  <div class="hero">
+    <div class="lbl">Sisa Saldo</div>
+    <div class="big" id="heroBalance">Rp90.000</div>
+    <p class="sub" id="heroBudgetLine">Sisa budget minggu ini Rp86.600 dari Rp100.000</p>
+    <div class="bar" id="heroBar"><div id="heroBarFill" style="width:13%"></div></div>
+    <div class="meta"><span id="heroUsed">Terpakai Rp13.400</span><span id="heroPct">13%</span></div>
+    <span class="pace" id="heroPace">Aman, baru 13% dari budget</span>
+  </div>
+
+  <div class="card">
+    <div class="edit-banner" id="editBanner">&#9998; Mengubah pengeluaran &mdash; tekan Simpan Perubahan kalau sudah benar.</div>
+    <h2>Catat Pengeluaran</h2>
+    <p class="hint">Pilih kategori, ketuk jumlah, lalu catat. Cepat, tanpa ribet.</p>
+
+    <div class="field-lbl">Kategori</div>
+    <div class="chips" id="catChips"></div>
+
+    <div class="field-lbl">Jumlah</div>
+    <div class="chips" id="amtChips" style="margin-bottom:8px;"></div>
+    <div class="amt-row">
+      <div class="amt-input"><span>Rp</span><input id="amtCustom" type="number" inputmode="numeric" min="0" placeholder="Jumlah lain, misal 13400"></div>
+    </div>
+
+    <div class="field-lbl">Tanggal</div>
+    <div class="seg">
+      <button id="segToday" class="active">Hari ini</button>
+      <button id="segYesterday">Kemarin</button>
+    </div>
+    <div class="date-line">Tanggal dicatat: <b id="dateLine">1 Des 2026</b></div>
+
+    <input class="note-input" id="noteInput" type="text" placeholder="Catatan (opsional), misal: telor 1 kg" maxlength="60">
+    <button class="btn-primary" id="btnAdd">Catat Pengeluaran</button>
+    <button class="btn-ghost" id="btnCancelEdit" style="display:none;">Batalkan perubahan</button>
+  </div>
+
+  <div class="card">
+    <h2>Patokan kategori minggu ini</h2>
+    <p class="hint">Batas wajar per kategori, bisa diubah di Pengaturan.</p>
+    <div id="sumList"></div>
+  </div>
+
+  <div class="list-title"><h2>Pengeluaran minggu ini</h2><span id="listCount"></span></div>
+  <div class="filter-row" id="filterRow"></div>
+  <div id="expList"></div>
+
+  <p class="foot">Data tersimpan di HP ini &middot; Catatan Pengeluaran v1.0</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2>Pengaturan</h2>
+    <p class="hint">Ubah budget, saldo awal, dan patokan tiap kategori.</p>
+    <div class="set-row"><label>Budget mingguan (Rp)</label><input id="setBudget" type="number" inputmode="numeric" min="0"></div>
+    <div class="set-row"><label>Saldo awal minggu pertama (Rp)</label><input id="setBalance" type="number" inputmode="numeric" min="0"></div>
+    <div class="field-lbl">Patokan per kategori (Rp/minggu)</div>
+    <div class="set-grid" id="setBench"></div>
+    <button class="btn-primary" id="btnSaveSettings">Simpan Pengaturan</button>
+    <button class="btn-danger" id="btnReset">Hapus semua data &amp; kembali ke awal</button>
+    <button class="btn-close" id="btnCloseSettings">Tutup</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- Data ---------- */
+var LS_KEY = "catatan-pengeluaran-v1";
+var CATS = [
+  {name:"Makan",   color:"#EA580C", icon:"\u{1F37D}\uFE0F"},
+  {name:"Bensin",  color:"#2563EB", icon:"\u26FD"},
+  {name:"Data",    color:"#7C3AED", icon:"\u{1F4F6}"},
+  {name:"Kopi",    color:"#92400E", icon:"\u2615"},
+  {name:"Jajan",   color:"#DB2777", icon:"\u{1F369}"},
+  {name:"Lainnya", color:"#6B7280", icon:"\u22EF"}
+];
+var AMOUNTS = [5000,10000,15000,20000,25000,50000];
+var MONTHS = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+var ANCHOR = "2026-12-01";
+
+function seed(){
+  return {
+    budget: 100000,
+    startBalance: 103400,
+    weekAnchor: ANCHOR,
+    benchmarks: {Makan:35000, Bensin:22500, Data:12500, Kopi:0, Jajan:0, Lainnya:0},
+    expenses: [{id:"seed-1", date:"2026-12-01", category:"Makan", amount:13400, note:""}]
+  };
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var s = JSON.parse(raw);
+      if(s && Array.isArray(s.expenses) && s.budget) return s;
+    }
+  }catch(e){}
+  return seed();
+}
+var state = load();
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ---------- Helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function parseD(s){ var p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function toISO(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function addDays(d,n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
+function fmtD(d){ return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+function fmtShort(d){ return d.getDate() + " " + MONTHS[d.getMonth()]; }
+function todayISO(){ return toISO(new Date()); }
+function catOf(name){ for(var i=0;i<CATS.length;i++) if(CATS[i].name===name) return CATS[i]; return CATS[5]; }
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function weekStart(offset){ return addDays(parseD(state.weekAnchor), offset*7); }
+function weekOf(dateISO){
+  var d = parseD(dateISO), a = parseD(state.weekAnchor);
+  var diff = Math.floor((d.getTime() - a.getTime())/86400000);
+  return Math.floor(diff/7);
+}
+function currentWeekOffset(){ return weekOf(todayISO()); }
+
+/* ---------- UI state ---------- */
+var weekOffset = currentWeekOffset();
+var selectedCat = "Makan";
+var selectedAmount = null;
+var formDate = todayISO();
+var filterCat = "Semua";
+var editingId = null;
+var toastTimer = null;
+
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+
+/* ---------- Totals ---------- */
+function weekExpenses(offset){
+  var s = weekStart(offset), e = addDays(s, 6);
+  var sISO = toISO(s), eISO = toISO(e);
+  return state.expenses.filter(function(x){ return x.date >= sISO && x.date <= eISO; });
+}
+function totals(){
+  var all = state.expenses.reduce(function(a,x){ return a + x.amount; }, 0);
+  var wk = weekExpenses(weekOffset).reduce(function(a,x){ return a + x.amount; }, 0);
+  return {
+    spentAll: all,
+    balance: state.startBalance - all,
+    weekSpent: wk,
+    budgetLeft: state.budget - wk,
+    pct: state.budget > 0 ? (wk / state.budget) * 100 : 0
+  };
+}
+
+/* ---------- Render: hero & week ---------- */
+function rangeLabel(offset){
+  var s = weekStart(offset), e = addDays(s, 6);
+  var y = s.getFullYear();
+  if(s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear())
+    return s.getDate() + "\u2013" + e.getDate() + " " + MONTHS[s.getMonth()] + " " + y;
+  if(s.getFullYear() === e.getFullYear())
+    return s.getDate() + " " + MONTHS[s.getMonth()] + "\u2013" + e.getDate() + " " + MONTHS[e.getMonth()] + " " + y;
+  return fmtShort(s) + " " + s.getFullYear() + "\u2013" + fmtShort(e) + " " + e.getFullYear();
+}
+function renderWeek(){
+  $("weekLabel").textContent = rangeLabel(weekOffset);
+  var cur = currentWeekOffset(), sub;
+  if(weekOffset === cur) sub = "Minggu ini";
+  else if(weekOffset < cur) sub = (cur - weekOffset) + " minggu lalu";
+  else sub = (weekOffset - cur) + " minggu lagi";
+  $("weekSub").textContent = sub;
+  $("btnThisWeek").style.display = weekOffset === cur ? "none" : "";
+}
+function renderHero(){
+  var t = totals();
+  $("heroBalance").textContent = fmt(t.balance);
+  var left = t.budgetLeft;
+  $("heroBudgetLine").textContent = left >= 0
+    ? "Sisa budget minggu ini " + fmt(left) + " dari " + fmt(state.budget)
+    : "Over budget " + fmt(-left) + " dari " + fmt(state.budget);
+  $("heroUsed").textContent = "Terpakai " + fmt(t.weekSpent);
+  $("heroPct").textContent = Math.round(t.pct) + "%";
+  var bar = $("heroBar"), fill = $("heroBarFill");
+  fill.style.width = Math.min(100, Math.max(0, t.pct)) + "%";
+  bar.className = "bar" + (t.pct > 100 ? " over" : t.pct >= 80 ? " warn" : "");
+  var pace;
+  if(t.pct > 100) pace = "Over budget, kurangi jajan minggu ini";
+  else if(t.pct >= 80) pace = "Hampir habis, sisa " + fmt(left);
+  else if(t.pct >= 50) pace = "Setengah jalan, masih " + fmt(left);
+  else pace = "Aman, baru " + Math.round(t.pct) + "% dari budget";
+  $("heroPace").textContent = pace;
+}
+
+/* ---------- Render: form chips ---------- */
+function renderCatChips(){
+  var box = $("catChips"); box.innerHTML = "";
+  CATS.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (selectedCat === c.name ? " cat-active" : "");
+    if(selectedCat === c.name) b.style.background = c.color;
+    b.innerHTML = '<span class="dot" style="background:' + c.color + '"></span>' + c.name;
+    b.onclick = function(){ selectedCat = c.name; renderCatChips(); };
+    box.appendChild(b);
+  });
+}
+function renderAmtChips(){
+  var box = $("amtChips"); box.innerHTML = "";
+  AMOUNTS.forEach(function(a){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "amt-chip" + (selectedAmount === a ? " active" : "");
+    b.textContent = fmt(a).replace("Rp", "");
+    b.onclick = function(){
+      selectedAmount = a; $("amtCustom").value = ""; renderAmtChips();
+    };
+    box.appendChild(b);
+  });
+}
+function renderForm(){
+  renderCatChips(); renderAmtChips();
+  var today = todayISO(), yest = toISO(addDays(new Date(), -1));
+  $("segToday").classList.toggle("active", formDate === today);
+  $("segYesterday").classList.toggle("active", formDate === yest);
+  $("dateLine").textContent = fmtD(parseD(formDate));
+  $("btnAdd").textContent = editingId ? "Simpan Perubahan" : "Catat Pengeluaran";
+  $("editBanner").classList.toggle("show", !!editingId);
+  $("btnCancelEdit").style.display = editingId ? "" : "none";
+}
+
+/* ---------- Render: summary & list ---------- */
+function renderSummary(){
+  var wk = weekExpenses(weekOffset);
+  var box = $("sumList"); box.innerHTML = "";
+  var any = false;
+  CATS.forEach(function(c){
+    var spent = wk.filter(function(x){ return x.category === c.name; })
+                  .reduce(function(a,x){ return a + x.amount; }, 0);
+    var bench = state.benchmarks[c.name] || 0;
+    if(bench <= 0 && spent <= 0) return;
+    any = true;
+    var row = document.createElement("div"); row.className = "sum-row";
+    var pct = bench > 0 ? Math.min(100, spent / bench * 100) : (spent > 0 ? 100 : 0);
+    var over = bench > 0 && spent > bench;
+    row.innerHTML =
+      '<div class="top"><span><span style="color:' + c.color + '">\u25CF</span> ' + c.name + '</span>' +
+      '<span class="' + (over ? "over" : "") + '">' + fmt(spent) +
+      (bench > 0 ? ' / ' + fmt(bench) : '') + '</span></div>' +
+      '<div class="sum-bar' + (over ? " over" : "") + '"><div style="width:' + pct + '%;background:' + c.color + '"></div></div>';
+    box.appendChild(row);
+  });
+  if(!any) box.innerHTML = '<p class="hint" style="margin:0">Belum ada pengeluaran minggu ini.</p>';
+}
+function renderFilter(){
+  var box = $("filterRow"); box.innerHTML = "";
+  ["Semua"].concat(CATS.map(function(c){ return c.name; })).forEach(function(name){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "f-chip" + (filterCat === name ? " active" : "");
+    if(name === "Semua") b.textContent = "Semua";
+    else b.innerHTML = '<span class="dot" style="background:' + catOf(name).color + '"></span>' + name;
+    b.onclick = function(){ filterCat = name; renderFilter(); renderList(); };
+    box.appendChild(b);
+  });
+}
+function renderList(){
+  var wk = weekExpenses(weekOffset);
+  var items = wk.map(function(x, i){ return {x: x, i: i}; })
+    .filter(function(o){ return filterCat === "Semua" || o.x.category === filterCat; })
+    .sort(function(a, b){
+      if(a.x.date !== b.x.date) return b.x.date.localeCompare(a.x.date);
+      return b.i - a.i;
+    });
+  $("listCount").textContent = wk.length + " transaksi \u00B7 " + fmt(wk.reduce(function(a,x){ return a + x.amount; }, 0));
+  var box = $("expList"); box.innerHTML = "";
+  if(items.length === 0){
+    box.innerHTML = '<div class="empty">Belum ada pengeluaran' +
+      (filterCat !== "Semua" ? " kategori " + esc(filterCat) : "") + ' minggu ini.<br>Catat lewat tombol di atas.</div>';
+    return;
+  }
+  items.forEach(function(o){
+    var x = o.x, c = catOf(x.category);
+    var row = document.createElement("div"); row.className = "exp";
+    row.innerHTML =
+      '<div class="ic" style="background:' + c.color + '">' + c.icon + '</div>' +
+      '<div class="mid"><div class="t">' + esc(x.note || x.category) + '</div>' +
+      '<div class="d">' + x.category + ' &middot; ' + fmtD(parseD(x.date)) + '</div></div>' +
+      '<div class="amt">' + fmt(x.amount) + '</div>' +
+      '<div class="acts">' +
+        '<button data-act="edit" aria-label="Ubah">&#9998;</button>' +
+        '<button data-act="del" aria-label="Hapus">&#128465;</button>' +
+      '</div>';
+    row.querySelector('[data-act="edit"]').onclick = function(){ startEdit(x.id); };
+    row.querySelector('[data-act="del"]').onclick = function(){ deleteExpense(x.id); };
+    box.appendChild(row);
+  });
+}
+function renderAll(){
+  renderWeek(); renderHero(); renderForm(); renderSummary(); renderList();
+}
+
+/* ---------- Actions ---------- */
+function getAmount(){
+  var custom = parseInt(($("amtCustom").value || "").replace(/\D/g, ""), 10);
+  if(custom > 0) return custom;
+  if(selectedAmount) return selectedAmount;
+  return 0;
+}
+function resetForm(){
+  selectedCat = "Makan"; selectedAmount = null; formDate = todayISO();
+  editingId = null; $("amtCustom").value = ""; $("noteInput").value = "";
+}
+function submitExpense(){
+  var amt = getAmount();
+  if(!amt || amt <= 0){ toast("Pilih atau isi jumlah dulu"); return; }
+  var note = $("noteInput").value.trim();
+  if(editingId){
+    var ex = null;
+    for(var i=0;i<state.expenses.length;i++) if(state.expenses[i].id === editingId) ex = state.expenses[i];
+    if(ex){ ex.category = selectedCat; ex.amount = amt; ex.date = formDate; ex.note = note; }
+    toast("Pengeluaran diperbarui");
+  } else {
+    state.expenses.push({id:"e" + Date.now(), date: formDate, category: selectedCat, amount: amt, note: note});
+    toast("Pengeluaran " + fmt(amt) + " dicatat");
+  }
+  var w = weekOf(formDate);
+  save();
+  resetForm();
+  weekOffset = w;
+  renderAll();
+}
+function startEdit(id){
+  var ex = null;
+  for(var i=0;i<state.expenses.length;i++) if(state.expenses[i].id === id) ex = state.expenses[i];
+  if(!ex) return;
+  editingId = id;
+  selectedCat = ex.category;
+  selectedAmount = null;
+  $("amtCustom").value = String(ex.amount);
+  $("noteInput").value = ex.note || "";
+  formDate = ex.date;
+  renderAll();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function deleteExpense(id){
+  var ex = null;
+  for(var i=0;i<state.expenses.length;i++) if(state.expenses[i].id === id) ex = state.expenses[i];
+  if(!ex) return;
+  if(!confirm("Hapus pengeluaran " + ex.category + " " + fmt(ex.amount) + "?")) return;
+  state.expenses = state.expenses.filter(function(x){ return x.id !== id; });
+  save(); renderAll(); toast("Pengeluaran dihapus");
+}
+
+/* ---------- Settings ---------- */
+function openSettings(){
+  $("setBudget").value = state.budget;
+  $("setBalance").value = state.startBalance;
+  var grid = $("setBench"); grid.innerHTML = "";
+  CATS.forEach(function(c){
+    var div = document.createElement("div"); div.className = "set-row";
+    div.innerHTML = '<label>' + c.name + ' (Rp/minggu)</label>' +
+      '<input type="number" inputmode="numeric" min="0" data-cat="' + c.name + '" value="' + (state.benchmarks[c.name] || 0) + '">';
+    grid.appendChild(div);
+  });
+  $("overlay").classList.add("show");
+}
+function closeSettings(){ $("overlay").classList.remove("show"); }
+function saveSettings(){
+  var b = parseInt($("setBudget").value, 10);
+  var s = parseInt($("setBalance").value, 10);
+  if(b > 0) state.budget = b;
+  if(s >= 0) state.startBalance = s;
+  var inputs = document.querySelectorAll("#setBench input");
+  inputs.forEach(function(inp){
+    var v = parseInt(inp.value, 10);
+    state.benchmarks[inp.getAttribute("data-cat")] = isNaN(v) || v < 0 ? 0 : v;
+  });
+  save(); renderAll(); closeSettings(); toast("Pengaturan disimpan");
+}
+
+/* ---------- Events ---------- */
+$("amtCustom").addEventListener("input", function(){ if(this.value){ selectedAmount = null; renderAmtChips(); } });
+$("segToday").onclick = function(){ formDate = todayISO(); renderForm(); };
+$("segYesterday").onclick = function(){ formDate = toISO(addDays(new Date(), -1)); renderForm(); };
+$("btnAdd").onclick = submitExpense;
+$("btnCancelEdit").onclick = function(){ resetForm(); renderAll(); };
+$("btnPrevWeek").onclick = function(){ weekOffset--; renderAll(); };
+$("btnNextWeek").onclick = function(){ weekOffset++; renderAll(); };
+$("btnThisWeek").onclick = function(){ weekOffset = currentWeekOffset(); renderAll(); };
+$("btnSettings").onclick = openSettings;
+$("btnCloseSettings").onclick = closeSettings;
+$("btnSaveSettings").onclick = saveSettings;
+$("overlay").addEventListener("click", function(e){ if(e.target === this) closeSettings(); });
+$("btnReset").onclick = function(){
+  if(!confirm("Hapus SEMUA data dan kembali ke awal (budget Rp100.000, saldo Rp103.400)?")) return;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  state = seed();
+  weekOffset = currentWeekOffset();
+  resetForm();
+  closeSettings(); renderAll();
+  toast("Data direset ke awal");
+};
+
+/* ---------- Init ---------- */
+renderFilter();
+renderAll();
+</script>
+</body>
+</html>

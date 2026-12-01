@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"^8.6.2","@capacitor/cli":"^8.6.2","@capacitor/core":"^8.6.2"},"name":"catatan-pengeluaran","private":true,"scripts":{"sync":"npx cap sync android"},"version":"1.0.0"}
